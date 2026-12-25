@@ -1,0 +1,37 @@
+{{define "ico"}}<svg class="ico" aria-hidden="true"><use href="/static/things.svg#{{.}}"/></svg>{{end}}
+{{define "js"}}<script src="/static/house.js" defer></script>{{end}}
+{{define "control"}}{{$d := .Dev}}{{$p := .P}}{{if and $p.Set (eq $p.Type "switch")}}<form method="post" action="{{.To}}" data-live="1" data-prop="{{$p.Name}}">{{if .Guest}}<input type="hidden" name="device" value="{{$d}}">{{end}}<input type="hidden" name="prop" value="{{$p.Name}}"><input type="hidden" name="value" value="{{if eq ($p.S "Val") "1"}}0{{else}}1{{end}}"><button class="rocker{{if eq ($p.S "Val") "1"}} on{{end}}" aria-pressed="{{eq ($p.S "Val") "1"}}" aria-label="{{.Name}}: {{$p.Label}}"><i></i></button></form>{{end}}{{end}}
+{{define "slider"}}{{$p := .P}}{{if and $p.Set (eq $p.Type "number")}}<form method="post" action="{{.To}}" data-live="1" data-prop="{{$p.Name}}">{{if .Guest}}<input type="hidden" name="device" value="{{.Dev}}">{{end}}<input type="hidden" name="prop" value="{{$p.Name}}"><input class="level" type="range" name="value" min="{{$p.Min}}" max="{{$p.Max}}" step="5" value="{{$p.Val}}" aria-label="{{.Name}}: {{$p.Label}}"><noscript><button class="btn small">Set</button></noscript></form>{{end}}{{end}}
+{{define "tile"}}{{$t := .T}}<div class="tile{{if $t.Lit}} lit{{end}}" data-dev="{{$t.id}}">{{template "ico" $t.Icon}}<div>{{if .Guest}}<b dir="auto">{{$t.Name}}</b>{{else}}<a href="/app/devices/{{$t.id}}" dir="auto">{{$t.Name}}</a>{{end}}<small>{{range $i, $p := $t.Props}}{{if $i}} · {{end}}<span data-shown="{{$p.Name}}">{{$p.Shown}}</span>{{end}}</small>{{range $t.Props}}<small class="ask" data-ask="{{.Name}}"{{if not .Asked}} hidden{{end}}>waiting for the device</small>{{end}}{{if $t.Away}}<small class="ask">The bridge is away</small>{{end}}{{range $t.Props}}{{template "slider" dict "P" . "To" $.To "Guest" $.Guest "Dev" $t.id "Name" $t.Name}}{{end}}</div>{{range $t.Props}}{{template "control" dict "P" . "To" $.To "Guest" $.Guest "Dev" $t.id "Name" $t.Name}}{{end}}</div>{{end}}
+{{define "feed"}}{{range .}}{{with .Day}}<li class="dayhead">{{.}}</li>{{end}}<li class="k-{{.kind}}">{{template "ico" .Icon}}<div><b><a href="/app/timeline/{{.id}}" dir="auto">{{.text}}</a></b><small>{{.Because}}</small></div><time>{{.Clock}}</time></li>{{else}}<li><span></span><span class="note">Nothing has happened yet.</span></li>{{end}}{{end}}
+{{define "steps"}}{{range .}}<div class="fc">{{template "ico" .Icon}}<span>{{.Text}}</span></div>{{if .Then}}<div class="nest">{{template "steps" .Then}}</div>{{end}}{{if .Else}}<div class="nest"><small>Otherwise</small>{{template "steps" .Else}}</div>{{end}}{{end}}{{end}}
+{{define "cards"}}<section class="lane c-when"><h3>When</h3><div>{{range .When}}<div class="fc">{{template "ico" .Icon}}<span>{{.Text}}</span></div>{{end}}</div></section>{{if .If}}<section class="lane c-and"><h3>And</h3><div>{{range .If}}<div class="fc">{{template "ico" .Icon}}<span>{{.Text}}</span></div>{{end}}{{if .Any}}<small>One of these is enough.</small>{{end}}</div></section>{{end}}<section class="lane c-then"><h3>Then</h3><div>{{template "steps" .Then}}{{if not .Then}}<p class="note">Nothing.</p>{{end}}</div></section>{{if .Else}}<section class="lane c-then"><h3>Otherwise</h3><div>{{template "steps" .Else}}</div></section>{{end}}{{end}}
+{{define "reading"}}<ul class="reading">{{range .}}<li class="d{{.Deep}}">{{.Text}}</li>{{end}}</ul>{{end}}
+{{define "flowtabs"}}<div class="tools"><div class="row"><a class="btn ghost small" href="/app/flows/{{.F.id}}">Flow</a><a class="btn ghost small" href="/app/flows/{{.F.id}}/try">Try on a day</a><a class="btn ghost small" href="/app/flows/{{.F.id}}/versions">Versions</a>{{if .C.Can "editor"}}<a class="btn ghost small" href="/app/flows/{{.F.id}}/share">Share</a>{{end}}</div></div>{{end}}
+{{define "extradocs"}}<h2>The home</h2><p>Mode, price and whether somebody is home. Set the mode with an editor key.</p><pre>curl {{.Base}}/api/v1/home \
+  -H "Authorization: Bearer $API_KEY"</pre><pre>curl -X POST {{.Base}}/api/v1/home/mode \
+  -H "Authorization: Bearer $API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"mode": "night"}'</pre>
+<h2>Devices</h2><p><code>GET /api/v1/devices</code> lists devices with their values. <code>GET /api/v1/devices/{id}</code> reads one. Switches are 0 or 1.</p><pre>curl {{.Base}}/api/v1/devices \
+  -H "Authorization: Bearer $API_KEY"</pre><p>Change a device. Locks, alarms, garage doors and heaters are refused here.</p><pre>curl -X POST {{.Base}}/api/v1/devices/4/set \
+  -H "Authorization: Bearer $API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"prop": "on", "value": 1}'</pre><p>Let a virtual device report a value, for example from your own script. Flows react to it as to any sensor.</p><pre>curl -X POST {{.Base}}/api/v1/devices/3/report \
+  -H "Authorization: Bearer $API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"prop": "motion", "value": 1}'</pre>
+<h2>Flows</h2><p><code>GET /api/v1/flows</code> lists flows with their plain reading. <code>GET /api/v1/flows/{id}</code> adds the cards. The same rules hold as on the board. A new flow is switched off. With <code>PUT /api/v1/flows/{id}</code> you save a new version.</p><pre>curl -X POST {{.Base}}/api/v1/flows \
+  -H "Authorization: Bearer $API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Hall light off at midnight", "flow": {"when": [{"do": "time", "at": "00:00"}], "then": [{"do": "set", "dev": 4, "prop": "on", "val": {"n": 0}}]}}'</pre><p>Switch a flow on or off. A flow that moves a sensitive device needs a manager's permission in the app first, and a draft by a language model has to be read there.</p><pre>curl -X POST {{.Base}}/api/v1/flows/1/turn \
+  -H "Authorization: Bearer $API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"on": true}'</pre><p>Start a flow by hand:</p><pre>curl -X POST {{.Base}}/api/v1/flows/1/run \
+  -H "Authorization: Bearer $API_KEY"</pre><p>Try a flow on a recorded day. Without <code>day</code> it is yesterday. <code>with=all</code> lets the flows that are on take part.</p><pre>curl "{{.Base}}/api/v1/flows/1/try?with=all" \
+  -H "Authorization: Bearer $API_KEY"</pre>
+<h2>Conflicts, timeline and energy</h2><pre>curl "{{.Base}}/api/v1/conflicts?all=1" \
+  -H "Authorization: Bearer $API_KEY"</pre><pre>curl "{{.Base}}/api/v1/timeline?device=4" \
+  -H "Authorization: Bearer $API_KEY"</pre><pre>curl {{.Base}}/api/v1/energy \
+  -H "Authorization: Bearer $API_KEY"</pre>{{end}}
+{{define "clashlist"}}{{range .}}<div class="clash"><b>{{.Label}}</b>{{.Text}}<div class="row" style="margin-top:8px">{{range .Flows}}<a class="btn ghost small" href="/app/flows/{{.id}}">{{.name}}</a>{{end}}</div></div>{{end}}{{end}}

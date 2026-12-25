@@ -1,0 +1,2 @@
+{{define "page"}}{{template "apptop" .}}<div class="card wide"><p>Link for “{{.Name}}”. It is shown once and works for {{.Days}} {{if eq .Days 1}}day{{else}}days{{end}}.</p><div class="sentence"><input id="link" value="{{.Link}}" readonly aria-label="Link"><button class="btn" data-copy="#link">Copy</button></div><p class="note" style="margin:14px 0 0">Whoever has the link can use it. Close it under Guests when it is no longer needed.</p></div><a href="/app/guests">Back to the guests</a>{{template "js" .}}
+{{template "append" .}}{{end}}

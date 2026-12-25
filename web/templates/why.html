@@ -1,0 +1,2 @@
+{{define "page"}}{{template "apptop" .}}<div class="card" style="max-width:760px"><ol class="whyline">{{range .Chain}}<li><small>{{.Clock}}</small><b dir="auto">{{if .Href}}<a href="{{.Href}}">{{.Title}}</a>{{else}}{{.Title}}{{end}}</b>{{.Text}}</li>{{end}}</ol></div><a href="/app/timeline">Back to the timeline</a>
+{{template "append" .}}{{end}}
